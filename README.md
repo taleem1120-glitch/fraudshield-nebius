@@ -86,3 +86,7 @@ Passing these tests does not establish successful live Nebius integration.
 ## License
 
 MIT License. See [LICENSE](LICENSE).
+
+### Commercial transport validation
+
+The development adapter sends the service token only to the documented Nebius Token Factory HTTPS endpoint in provider.py. It refuses redirects, caps provider response bytes and renders provider text literally. A configured alternative endpoint requires a separate origin review and code change. Run `python -m pytest -q` for offline checks. The tests use fixtures and make no provider calls.

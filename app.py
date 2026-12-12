@@ -1,9 +1,9 @@
 import os
 import json
-import urllib.request
 import urllib.error
 import streamlit as st
 from core import CASES, assess, make_report, prompt_payload
+from provider import ENDPOINT, review
 
 st.set_page_config(page_title='FraudShield | Evidence-first AI',page_icon='🛡️',layout='wide')
 st.title('🛡️ FraudShield AI — Evidence-First Agent')
@@ -33,7 +33,7 @@ def secret(name,default=''):
 key=secret('NEBIUS_API_KEY')
 default_model=secret('NEBIUS_MODEL','nvidia/nemotron-3-super-120b-a12b')
 model=st.text_input('Nebius catalog model ID',value=default_model)
-endpoint=secret('NEBIUS_BASE_URL','https://api.tokenfactory.us-central1.nebius.com/v1/chat/completions')
+endpoint=secret('NEBIUS_BASE_URL',ENDPOINT)
 if not key:
     st.warning('Live Nemotron inference is NOT active: add NEBIUS_API_KEY under Streamlit App settings → Secrets. Never expose keys in GitHub or screenshots.')
 else:
@@ -49,12 +49,9 @@ if st.button('Run live evidence-grounded Nemotron review',disabled=not bool(key 
       {'role':'system','content':'You are a forensic triage assistant. Only use supplied synthetic evidence. Distinguish indicators from proof. Include benign explanations, missing data and next steps. Do not invent external findings.'},
       {'role':'user','content':json.dumps(prompt_payload(case,assessment))}
     ]}
-    req=urllib.request.Request(endpoint,data=json.dumps(payload).encode('utf-8'),headers={'Content-Type':'application/json','Authorization':'Bearer '+key},method='POST')
     try:
         with st.spinner('Awaiting Nebius NVIDIA response...'):
-            with urllib.request.urlopen(req,timeout=35) as r: res=json.load(r)
-        content=res['choices'][0]['message']['content']
-        if not content: raise ValueError('empty response')
+            content=review(endpoint,key,payload)
         st.session_state.ai_result=content
         st.session_state.live_verified=True
         st.success('Live Nebius response received and parsed')
@@ -64,7 +61,7 @@ if st.button('Run live evidence-grounded Nemotron review',disabled=not bool(key 
         st.error('Provider call failed. Check billing, credits, correct model ID, API key and endpoint.')
         st.caption(type(e).__name__)
 if st.session_state.ai_result:
-    st.markdown(st.session_state.ai_result)
+    st.text(st.session_state.ai_result)
 else:
     st.caption('No live model response recorded. The synthetic rules and audit report work offline; this alone does not satisfy hackathon runtime requirements.')
 
