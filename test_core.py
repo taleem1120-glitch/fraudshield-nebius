@@ -10,3 +10,17 @@ def test_no_unverified_ai_in_report():
 def test_prompt_has_evidence():
     a=assess(CASES[1]); p=prompt_payload(CASES[1],a)
     assert p['record']['id']=='SYN-002' and p['rule_based_assessment']['sha256']==a['sha256']
+
+
+def test_export_rejects_stale_or_altered_assessment():
+    import pytest
+    with pytest.raises(ValueError, match="does not match"):
+        make_report(CASES[1], assess(CASES[0]))
+    with pytest.raises(ValueError, match="does not match"):
+        make_report(CASES[0], {**assess(CASES[0]), "score": 100})
+
+
+def test_verified_export_requires_provider_text():
+    import pytest
+    with pytest.raises(ValueError, match="requires response"):
+        make_report(CASES[0], assess(CASES[0]), " ", True)

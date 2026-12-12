@@ -22,6 +22,10 @@ def assess(tx):
     return {'score':total,'band':'High' if total>=60 else 'Review' if total>=25 else 'Low','hits':hits,'sha256':sha256(tx)}
 
 def make_report(tx,assessment,analysis=None,provider_verified=False):
+    if assessment != assess(tx):
+        raise ValueError("Assessment does not match evidence and current rules")
+    if provider_verified and (not isinstance(analysis, str) or not analysis.strip()):
+        raise ValueError("Verified provider review requires response text")
     record={'schema':'fraudshield-audit-v2','case':tx,'assessment':assessment,'ai_review':analysis if provider_verified else None,'ai_provider_verified':bool(provider_verified),'limitations':['All cases are synthetic','Score is heuristic, not a probability','No allegation or attribution is made'],'generated_utc':datetime.now(timezone.utc).isoformat()}
     record['report_sha256']=sha256(record)
     return record

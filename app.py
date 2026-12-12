@@ -39,10 +39,11 @@ if not key:
 else:
     st.success('Server-side API secret detected. A successful provider response is still required to confirm live integration.')
 
-if 'ai_result' not in st.session_state or st.session_state.get('last_case')!=case['id']:
+review_context = (assessment['sha256'], model, endpoint, bool(key))
+if st.session_state.get('review_context') != review_context:
     st.session_state.ai_result=None
     st.session_state.live_verified=False
-    st.session_state.last_case=case['id']
+    st.session_state.review_context=review_context
 
 if st.button('Run live evidence-grounded Nemotron review',disabled=not bool(key and model)):
     payload={'model':model,'temperature':0.1,'max_tokens':650,'messages':[
