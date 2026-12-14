@@ -25,8 +25,17 @@ def review(endpoint, token, payload):
         raise ValueError("Inference response exceeded the size limit")
     document = json.loads(raw)
     try:
-        content = document["choices"][0]["message"]["content"]
-    except (TypeError, KeyError, IndexError) as error:
+        choices = document["choices"]
+        if not isinstance(choices, list) or len(choices) != 1:
+            raise ValueError("Expected one inference choice")
+        choice = choices[0]
+        if choice["finish_reason"] != "stop":
+            raise ValueError("Inference did not finish normally")
+        message = choice["message"]
+        if message.get("refusal") is not None or message.get("tool_calls"):
+            raise ValueError("Inference did not return a plain review")
+        content = message["content"]
+    except (AttributeError, TypeError, KeyError) as error:
         raise ValueError("Invalid inference response shape") from error
     if not isinstance(content, str) or not content.strip():
         raise ValueError("Invalid inference response content")

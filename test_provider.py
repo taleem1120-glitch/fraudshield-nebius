@@ -24,7 +24,7 @@ class ProviderTransportTests(TestCase):
         self.assertEqual(error.exception.code, 307)
 
     def test_accepts_bounded_response_and_rejects_bad_shapes(self):
-        valid = json.dumps({"choices":[{"message":{"content":"review"}}]}).encode()
+        valid = json.dumps({"choices":[{"finish_reason":"stop","message":{"content":"review"}}]}).encode()
         with patch("provider.build_opener") as opener:
             opener.return_value.open.return_value = BytesIO(valid)
             self.assertEqual(review(ENDPOINT, "fixture-credential", {}), "review")
@@ -35,3 +35,21 @@ class ProviderTransportTests(TestCase):
                 opener.return_value.open.return_value = BytesIO(raw)
                 with self.assertRaises(ValueError):
                     review(ENDPOINT, "fixture-credential", {})
+
+    def test_incomplete_or_nonreview_responses_cannot_be_marked_verified(self):
+        complete = {"finish_reason": "stop", "message": {"content": "fixture review"}}
+        choices = [
+            [{**complete, "finish_reason": reason}]
+            for reason in (None, "length", "content_filter", "tool_calls")
+        ] + [
+            [{"message": complete["message"]}],
+            [{**complete, "message": {"content": "fixture", "refusal": "refused"}}],
+            [{**complete, "message": {"content": "fixture", "tool_calls": [{"id": "fixture"}]}}],
+            [complete, complete],
+        ]
+        with patch("provider.build_opener") as opener:
+            for item in choices:
+                with self.subTest(item=item):
+                    opener.return_value.open.return_value = BytesIO(json.dumps({"choices": item}).encode())
+                    with self.assertRaises(ValueError):
+                        review(ENDPOINT, "fixture-credential", {})
