@@ -1,6 +1,7 @@
 """Pure, deterministic, synthetic fraud evidence model. No customer data."""
 import hashlib
 import json
+from copy import deepcopy
 from datetime import datetime, timezone
 
 CASES = [
@@ -26,7 +27,7 @@ def make_report(tx,assessment,analysis=None,provider_verified=False):
         raise ValueError("Assessment does not match evidence and current rules")
     if provider_verified and (not isinstance(analysis, str) or not analysis.strip()):
         raise ValueError("Verified provider review requires response text")
-    record={'schema':'fraudshield-audit-v2','case':tx,'assessment':assessment,'ai_review':analysis if provider_verified else None,'ai_provider_verified':bool(provider_verified),'limitations':['All cases are synthetic','Score is heuristic, not a probability','No allegation or attribution is made'],'generated_utc':datetime.now(timezone.utc).isoformat()}
+    record={'schema':'fraudshield-audit-v2','case':deepcopy(tx),'assessment':deepcopy(assessment),'ai_review':analysis if provider_verified else None,'ai_provider_verified':bool(provider_verified),'limitations':['All cases are synthetic','Score is heuristic, not a probability','No allegation or attribution is made'],'generated_utc':datetime.now(timezone.utc).isoformat()}
     record['report_sha256']=sha256(record)
     return record
 

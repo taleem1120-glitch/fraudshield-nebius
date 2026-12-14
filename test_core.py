@@ -24,3 +24,25 @@ def test_verified_export_requires_provider_text():
     import pytest
     with pytest.raises(ValueError, match="requires response"):
         make_report(CASES[0], assess(CASES[0]), " ", True)
+
+
+def test_audit_export_snapshot_and_independent_verification():
+    from copy import deepcopy
+    import pytest
+    from verify_audit import verify_report
+
+    case = deepcopy(CASES[0])
+    assessment = assess(case)
+    report = make_report(case, assessment)
+    digest = report["report_sha256"]
+    case["amount"] = 99999
+    assessment["score"] = 100
+    assert verify_report(report, digest)["rule_assessment_reproduced"]
+    with pytest.raises(ValueError, match="separately supplied"):
+        verify_report(report, "0" * 64)
+    report["assessment"]["score"] = 100
+    with pytest.raises(ValueError, match="content"):
+        verify_report(report)
+    report["report_sha256"] = sha256({key: value for key, value in report.items() if key != "report_sha256"})
+    with pytest.raises(ValueError, match="recomputed"):
+        verify_report(report)

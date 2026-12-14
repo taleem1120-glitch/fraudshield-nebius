@@ -90,3 +90,9 @@ MIT License. See [LICENSE](LICENSE).
 ### Commercial transport validation
 
 The development adapter sends the service token only to the documented Nebius Token Factory HTTPS endpoint in provider.py. It refuses redirects, caps provider response bytes and renders provider text literally. A configured alternative endpoint requires a separate origin review and code change. Run `python -m pytest -q` for offline checks. The tests use fixtures and make no provider calls.
+
+A recipient can verify an exported audit offline with
+`python verify_audit.py audit.json`. Pass `--expected-sha256` with a digest
+obtained through a separate trusted channel to pin the exact report. The
+verifier recomputes the deterministic assessment from the included evidence.
+It does not authenticate the author or the provider review.
