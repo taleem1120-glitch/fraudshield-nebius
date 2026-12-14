@@ -96,3 +96,8 @@ A recipient can verify an exported audit offline with
 obtained through a separate trusted channel to pin the exact report. The
 verifier recomputes the deterministic assessment from the included evidence.
 It does not authenticate the author or the provider review.
+
+The rule engine requires a case ID, a finite nonnegative amount, integer
+nonnegative velocity, linked-account and dispute counts, and Boolean device
+and cross-border flags. It rejects missing or extra fields and binds provider
+requests to a freshly reproduced assessment of the supplied evidence.

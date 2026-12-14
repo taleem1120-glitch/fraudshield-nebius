@@ -46,3 +46,22 @@ def test_audit_export_snapshot_and_independent_verification():
     report["report_sha256"] = sha256({key: value for key, value in report.items() if key != "report_sha256"})
     with pytest.raises(ValueError, match="recomputed"):
         verify_report(report)
+
+
+def test_invalid_evidence_is_rejected_instead_of_silently_changing_risk():
+    import pytest
+
+    for field, value in [
+        ("id", "../not-a-case"), ("amount", float("nan")), ("amount", True),
+        ("amount", -1), ("new_device", "false"), ("cross_border", 0),
+        ("velocity_1h", True), ("linked_accounts", 2.5), ("prior_disputes", -1),
+        ("caller_note", "unapproved field"),
+    ]:
+        with pytest.raises(ValueError):
+            assess({**CASES[0], field: value})
+
+
+def test_provider_payload_rejects_stale_assessment():
+    import pytest
+    with pytest.raises(ValueError, match="does not match"):
+        prompt_payload(CASES[1], assess(CASES[0]))
