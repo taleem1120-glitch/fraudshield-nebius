@@ -2,8 +2,10 @@
 import argparse
 import hmac
 import json
+import os
 from pathlib import Path
 import re
+import stat
 
 from core import assess, sha256
 
@@ -18,6 +20,28 @@ def unique_object(pairs):
             raise ValueError("Duplicate JSON field")
         obj[key] = value
     return obj
+
+
+def read_audit(path):
+    before = path.lstat()
+    if not stat.S_ISREG(before.st_mode) or before.st_size > MAX_AUDIT_BYTES:
+        raise ValueError("Expected a regular audit file within the size limit")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    flags |= getattr(os, "O_BINARY", 0)
+
+    def identity(info):
+        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        if not stat.S_ISREG(opened.st_mode) or identity(opened) != identity(before):
+            raise ValueError("Audit changed before it could be read")
+        raw = stream.read(MAX_AUDIT_BYTES + 1)
+        if len(raw) != opened.st_size or identity(os.fstat(stream.fileno())) != identity(opened):
+            raise ValueError("Audit changed while being read")
+        if identity(path.lstat()) != identity(opened):
+            raise ValueError("Audit path changed while being read")
+    return raw
 
 
 def verify_report(report, expected_digest=None):
@@ -56,10 +80,7 @@ def main():
     parser.add_argument("--expected-sha256")
     args = parser.parse_args()
     try:
-        with args.audit.open("rb") as stream:
-            raw = stream.read(MAX_AUDIT_BYTES + 1)
-        if len(raw) > MAX_AUDIT_BYTES:
-            raise ValueError("Audit exceeds the size limit")
+        raw = read_audit(args.audit)
         result = verify_report(json.loads(raw, object_pairs_hook=unique_object), args.expected_sha256)
     except (OSError, TypeError, ValueError, KeyError, RecursionError) as error:
         parser.exit(1, f"Audit verification rejected ({type(error).__name__}).\n")

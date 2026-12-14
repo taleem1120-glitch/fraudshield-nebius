@@ -65,3 +65,20 @@ def test_provider_payload_rejects_stale_assessment():
     import pytest
     with pytest.raises(ValueError, match="does not match"):
         prompt_payload(CASES[1], assess(CASES[0]))
+
+
+def test_audit_verifier_only_reads_regular_files(tmp_path):
+    import os
+    import pytest
+    from verify_audit import read_audit
+
+    audit = tmp_path / "audit.json"
+    audit.write_bytes(b"{}")
+    assert read_audit(audit) == b"{}"
+    with pytest.raises(ValueError, match="regular"):
+        read_audit(tmp_path)
+    if hasattr(os, "mkfifo"):
+        fifo = tmp_path / "not-an-audit"
+        os.mkfifo(fifo)
+        with pytest.raises(ValueError, match="regular"):
+            read_audit(fifo)
